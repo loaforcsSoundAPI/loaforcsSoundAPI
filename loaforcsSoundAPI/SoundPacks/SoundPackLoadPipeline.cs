@@ -74,7 +74,8 @@ static class SoundPackLoadPipeline {
 		timer.Restart();
 
 		SkippedResults skippedStats = new SkippedResults();
-		MultithreadedAudioClipLoader audioClipLoader = new MultithreadedAudioClipLoader();
+		// Development builds throw when AudioClips are created off the main thread
+		IBlockingAudioClipLoader audioClipLoader = UnityEngine.Debug.isDebugBuild ? new MainThreadAudioClipLoader() : new MultithreadedAudioClipLoader();
 
 		// Step 3: Load registries data and begin loading audio
 		foreach(SoundPack pack in packs) {

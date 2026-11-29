@@ -14,7 +14,7 @@ namespace loaforcsSoundAPI.SoundPacks.AudioClipLoading;
 
 // TODO: fix me, this is not good logic.
 // im going to be so real i no longer understand whats happening here
-class MultithreadedAudioClipLoader : IAudioClipLoader {
+class MultithreadedAudioClipLoader : IBlockingAudioClipLoader {
 	List<LoadSoundOperation> _webRequestOperations = [ ];
 	static volatile int _activeThreads;
 
