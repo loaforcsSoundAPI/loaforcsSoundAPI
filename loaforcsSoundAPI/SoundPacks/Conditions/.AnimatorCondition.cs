@@ -16,7 +16,7 @@ public abstract class AnimatorCondition : Condition {
     /// <summary>
     /// Type of the <c>Animator</c> parameter to evaluate.
     /// </summary>
-    public EnumReference<AnimatorParamType> ParameterType { get; private set; }
+    public AnimatorParamType ParameterType { get; private set; }
 
     /// <summary>
     /// Value of the <c>Animator</c> parameter to evaluate, of any (valid) type.
@@ -42,7 +42,7 @@ public abstract class AnimatorCondition : Condition {
     public override bool Evaluate(IContext context) {
         if(!TryGetAnimator(out Animator animator, context)) return false;
 
-        switch(ParameterType.Value) {
+        switch(ParameterType) {
             case AnimatorParamType.Bool or AnimatorParamType.Trigger:
                 if(animator.GetBool(Parameter) == _value) return true;
                 break;
@@ -66,7 +66,7 @@ public abstract class AnimatorCondition : Condition {
             new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, ValidateWarnMessage)
         ];
 
-        switch(ParameterType.Value) {
+        switch(ParameterType) {
             case AnimatorParamType.Bool or AnimatorParamType.Trigger:
                 if(!bool.TryParse(Value, out _value)) return results;
                 break;

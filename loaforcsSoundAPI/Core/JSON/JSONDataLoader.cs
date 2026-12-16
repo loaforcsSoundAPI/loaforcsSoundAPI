@@ -85,7 +85,15 @@ public static class JSONDataLoader {
 
 	class MatchesJSONConverter : JsonConverter {
 		public override bool CanConvert(Type objectType) {
-			return objectType == typeof(List<string>);
+			TypeInfo typeInfo = objectType.GetTypeInfo();
+
+			if(typeInfo.IsGenericType && typeInfo.GetGenericTypeDefinition() == typeof(List<>)) { // Check for a List type.
+				TypeInfo listTypeInfo = typeInfo.GetGenericArguments()[0].GetTypeInfo();
+				if(listTypeInfo == typeof(string)) return true; // Check for List<string> type.
+				if(typeof(Enum).IsAssignableFrom(listTypeInfo)) return true; // Check for List<Enum> type.
+			}
+
+			return false;
 		}
 
 		public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer) {
@@ -94,7 +102,10 @@ public static class JSONDataLoader {
 				array = [token];
 			}
 
-			return array.ToObject<List<string>>();
+			if(objectType == typeof(List<string>)) {
+				return array.ToObject<List<string>>(); // Convert to List<string> type.
+			}
+			return array.ToObject(objectType); // Convert to List<Enum> type.
 		}
 
 		public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer) {
