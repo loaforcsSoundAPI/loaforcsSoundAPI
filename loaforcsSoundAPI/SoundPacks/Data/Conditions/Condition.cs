@@ -98,7 +98,7 @@ sealed class ConstantCondition : Condition {
 /// <seealso cref="Condition"/>
 /// <seealso cref="IContext"/>
 /// <typeparam name="TContext">Type of context</typeparam>
-public abstract class Condition<TContext> : Condition, IContextCondition<TContext> where TContext : struct, IContext {
+public abstract class Condition<TContext> : Condition where TContext : struct, IContext {
 	/// <summary>
 	/// Evaluate Condition. If the context type of the parameter does not match this condition, it will evaluate using the fallback.
 	/// </summary>

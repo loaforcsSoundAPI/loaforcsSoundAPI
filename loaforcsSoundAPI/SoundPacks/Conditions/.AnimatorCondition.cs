@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace loaforcsSoundAPI.SoundPacks.Conditions;
 
-public abstract class AnimatorCondition : Condition {
+public abstract class AnimatorCondition<TContext> : Condition<TContext> where TContext : struct, IContext {
     /// <summary>
     /// Name of the <c>Animator</c> parameter to evaluate.
     /// </summary>
@@ -40,6 +40,13 @@ public abstract class AnimatorCondition : Condition {
 
     /// <inheritdoc/>
     public override bool Evaluate(IContext context) {
+        if(context is not TContext type) return EvaluateFallback(context); // mismatching context, use fallback
+
+        return EvaluateWithContext(type);
+    }
+
+    /// <inheritdoc/>
+    public override bool EvaluateWithContext(TContext context) {
         if(!TryGetAnimator(out Animator animator, context)) return false;
 
         switch(ParameterType) {
@@ -94,29 +101,7 @@ public abstract class AnimatorCondition : Condition {
     /// <param name="animator"><c>Animator</c> instance to evaluate with.</param>
 	/// <param name="context">Any possible context.</param>
     /// <returns>Whether an <c>Animator</c> was successfully obtained or not.</returns>
-    protected abstract bool TryGetAnimator(out Animator animator, IContext context);
-}
-
-public abstract class AnimatorCondition<TContext> : AnimatorCondition, IContextCondition<TContext> where TContext : struct, IContext {
-    /// <inheritdoc/>
-    public override bool Evaluate(IContext context) {
-        if(context is not TContext type) return EvaluateFallback(context); // mismatching context, use fallback
-
-        return EvaluateWithContext(type);
-    }
-
-    /// <inheritdoc/>
-    public virtual bool EvaluateWithContext(TContext context) {
-        return base.Evaluate(context);
-    }
-
-    /// <inheritdoc/>
-    public virtual bool EvaluateFallback(IContext context) {
-        return false;
-    }
-
-    /// <inheritdoc/>
-    protected override bool TryGetAnimator(out Animator animator, IContext context) {
+    protected bool TryGetAnimator(out Animator animator, IContext context) {
         animator = null;
         return (context is TContext contextWithType) && TryGetAnimator(out animator, contextWithType);
     }
