@@ -59,7 +59,7 @@ public static class JSONDataLoader {
 			loaforcsSoundAPI.Logger.LogError(exception.Message);
 
 			// handle showing context around the error.
-			string[] lines = input.Split("\n");
+			string[] lines = input.Split('\n');
 
 			int minLeadingSpaces = int.MaxValue;
 

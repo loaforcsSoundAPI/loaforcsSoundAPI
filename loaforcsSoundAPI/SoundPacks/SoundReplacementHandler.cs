@@ -258,7 +258,7 @@ static class SoundReplacementHandler {
 	}
 
 	static bool MatchStrings(string[] a, string b) {
-		string[] expected = b.Split(":");
+		string[] expected = b.Split(':');
 		if(expected[TOKEN_PARENT_NAME] != "*" && expected[TOKEN_PARENT_NAME] != a[TOKEN_PARENT_NAME]) {
 			return false; // parent gameobject mismatch
 		}
