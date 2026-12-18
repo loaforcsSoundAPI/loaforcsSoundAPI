@@ -26,7 +26,6 @@ static class SoundPackLoadPipeline {
 		public int Collections;
 		public int Groups;
 		public int Sounds;
-		public int Shared;
 	}
 
 	internal static async Task StartPipeline() {
@@ -63,9 +62,6 @@ static class SoundPackLoadPipeline {
 		loaforcsSoundAPI.Logger.LogInfo($"(Step 2) Loading Sound-pack mappings ('{mappings.Count}') took {timer.ElapsedMilliseconds}ms");
 		timer.Restart();
 
-		HashSet<SoundInstance> sharedSounds = []; // Sounds with already-loaded (duplicate) audio clips, to skip from loading and set later.
-		Dictionary<string, SoundInstance> uniqueSounds = [];
-
 		SkippedResults skippedStats = new SkippedResults();
 		MultithreadedAudioClipLoader audioClipLoader = new MultithreadedAudioClipLoader();
 
@@ -93,7 +89,7 @@ static class SoundPackLoadPipeline {
 					if(collection.UpdateEveryFrame) replacementGroup.UpdateEveryFrame = true;
 
 					SoundPackDataHandler.AddReplacement(replacementGroup);
-					replacementGroup.QueueSounds(audioClipLoader, skippedStats, sharedSounds, uniqueSounds);
+					replacementGroup.QueueSounds(audioClipLoader, skippedStats);
 				}
 			}
 		}
@@ -120,12 +116,8 @@ static class SoundPackLoadPipeline {
 		audioClipLoader.LoadAllBlocking();
 
 		// Step 7: Restore shared clips.
-		foreach(SoundInstance soundReplacement in sharedSounds) {
-			if(uniqueSounds.TryGetValue(soundReplacement.FullPath, out SoundInstance sound)) {
-				soundReplacement.Clip = sound.Clip;
-			}
-		}
-		loaforcsSoundAPI.Logger.LogInfo($"(Step 7) Restored {skippedStats.Shared} already-loaded clips!");
+		audioClipLoader.RestoreAllSounds();
+		loaforcsSoundAPI.Logger.LogInfo($"(Step 7) Restored ({audioClipLoader.RestoredCount}/{audioClipLoader.SharedCount}) already-loaded clips!");
 
 		#endregion
 

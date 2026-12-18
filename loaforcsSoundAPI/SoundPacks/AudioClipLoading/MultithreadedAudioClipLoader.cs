@@ -13,7 +13,7 @@ namespace loaforcsSoundAPI.SoundPacks.AudioClipLoading;
 // TODO: fix me, this is not good logic.
 // im going to be so real i no longer understand whats happening here
 // I think it's better nooooooooow, probably, maybe...
-class MultithreadedAudioClipLoader : IAudioClipLoader {
+class MultithreadedAudioClipLoader : SharedAudioClipLoader {
 	static volatile int _activeThreads, _clipsGenerated;
 
 	readonly ConcurrentBag<Exception> _threadPoolExceptions = [];
@@ -82,7 +82,7 @@ class MultithreadedAudioClipLoader : IAudioClipLoader {
 		}
 	}
 
-	public void Queue(SoundInstance sound) {
+	public override void QueueUnique(SoundInstance sound) {
 		_queuedOperations.Enqueue(StartWebRequestOperation(sound));
 	}
 
