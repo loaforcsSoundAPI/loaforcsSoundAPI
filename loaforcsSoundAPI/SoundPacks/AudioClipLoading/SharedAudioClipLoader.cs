@@ -29,7 +29,7 @@ abstract class SharedAudioClipLoader : IAudioClipLoader {
     }
 
     public virtual void RestoreSound(SoundInstance soundReplacement) {
-        if(_uniqueSounds.TryGetValue(soundReplacement.FullPath, out SoundInstance sound)) {
+        if(_uniqueSounds.TryGetValue(soundReplacement.FullPath, out SoundInstance sound) && sound.Clip != null) {
             soundReplacement.Clip = sound.Clip;
             totalRestored++;
         }
