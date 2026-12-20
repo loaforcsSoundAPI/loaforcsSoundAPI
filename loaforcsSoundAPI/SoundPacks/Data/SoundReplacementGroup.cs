@@ -36,7 +36,7 @@ public class SoundReplacementGroup : Conditional, IValidatable {
 	public List<SoundInstance> Sounds { get; private set; } = [];
 
 	public bool UpdateEveryFrame { get; internal set; }
-	public float? Volume { get; private set; }
+	public SourceOverrides Overrides { get; private set; }
 
 	public override void OnRegistered() {
 		base.OnRegistered();
@@ -104,8 +104,9 @@ public class SoundReplacementGroup : Conditional, IValidatable {
 			results.AddRange(sound.Validate());
 		}
 
-		if(Volume.HasValue) {
-			Volume = Math.Clamp(Volume.Value, 0.0f, 1.0f);
+		if(Overrides != null) {
+			Overrides.Parent = this; // !!! - And here!
+			results.AddRange(Overrides.Validate());
 		}
 
 		return results;

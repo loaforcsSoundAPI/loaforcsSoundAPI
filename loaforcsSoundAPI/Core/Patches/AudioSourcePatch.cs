@@ -29,18 +29,9 @@ static class AudioSourcePatch {
 					SoundAPIAudioManager.liveAudioSourceData.Add(data); // Set UEF OneShot as a live AudioSource, for proper cleanup after it gets destroyed.
 					clone.clip = result.Value.ReplacedClip;
 					clone.volume *= volumeScale;
-					data.ReplacedWith = result.Value.ReplacedWith; // setting replaced with here is important, see SoundReplacementHandler.ShouldBeReplaced (would have to handle DisableReplacing manually instead)
 					data.VolumeScale = volumeScale;
-					if(data.ReplacedWith?.Volume.HasValue == true) {
-						clone.volume = data.ReplacedWith.Volume.Value * volumeScale;
-						if(Debuggers.AudioSourceAdditionalData != null) {
-							string volume = $"{clone.volume}";
-							if(clone.volume != result.Value.ReplacedWith.Volume.Value) {
-								volume += $" ({result.Value.ReplacedWith.Volume.Value} * {volumeScale})";
-							}
-							Debuggers.AudioSourceAdditionalData?.Log($"Changed {clone} (gameobject: {clone.name}) volume to: {volume})");
-						}
-					}
+					data.ReplacedWith = result.Value.ReplacedWith; // setting replaced with here is important, see SoundReplacementHandler.ShouldBeReplaced (would have to handle DisableReplacing manually instead)
+					data.ReplacedWith.Overrides?.ApplyOverrides(in @event);
 					clone.PlayThenDestroy(); // TODO: Object pooling instead of destroying.
 
 					return false;
@@ -50,16 +41,7 @@ static class AudioSourcePatch {
 			}
 
 			clip = result.Value.ReplacedClip;
-			if(result.Value.ReplacedWith?.Volume.HasValue == true) {
-				__instance.volume = result.Value.ReplacedWith.Volume.Value * volumeScale;
-				if(Debuggers.AudioSourceAdditionalData != null) {
-					string volume = $"{__instance.volume}";
-					if(__instance.volume != result.Value.ReplacedWith.Volume.Value) {
-						volume += $" ({result.Value.ReplacedWith.Volume.Value} * {volumeScale})";
-					}
-					Debuggers.AudioSourceAdditionalData?.Log($"Changed {__instance} (gameobject: {__instance.name}) volume to: {volume})");
-				}
-			}
+			result.Value.ReplacedWith.Overrides?.ApplyOverrides(in @event);
 		}
 
 		return true;

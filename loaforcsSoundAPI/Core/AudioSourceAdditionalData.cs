@@ -111,18 +111,7 @@ public class AudioSourceAdditionalData {
 		}
 
 		Debuggers.UpdateEveryFrame?.Log("new clip found, swapping!!");
-
-		if(sound.Parent?.Volume.HasValue == true) {
-			Source.volume = sound.Parent.Volume.Value * VolumeScale;
-			if(Debuggers.AudioSourceAdditionalData != null) {
-				string volume = $"{Source.volume}";
-				if(Source.volume != sound.Parent.Volume.Value) {
-					volume += $" ({sound.Parent.Volume.Value} * {VolumeScale})";
-				}
-				Debuggers.AudioSourceAdditionalData?.Log($"Changed {Source} (gameobject: {Source.name}) volume to: {volume})");
-			}
-		}
-
+		sound.Parent.Overrides?.ApplyOverrides(Source, this); // TODO: Maybe apply every frame?
 
 		float currentTime = Source.time;
 		if(currentTime >= sound.Clip.length) {
