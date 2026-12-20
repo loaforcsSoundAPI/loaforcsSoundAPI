@@ -23,6 +23,10 @@ public class SourceOverrides : IValidatable {
     public float? Volume { get; private set; }
     static readonly RangeOperator<float> volumeRange = new RangeOperator<float>(0.0f, 1.0f);
 
+    [CanBeNull]
+    public float? Pitch { get; private set; }
+    static readonly RangeOperator<float> pitchRange = new RangeOperator<float>(0.0f, float.MaxValue);
+
     public void ApplyOverrides(in AudioSourcePlayEvent @event) => ApplyOverrides(@event.Source, @event.Data, @event.IsOneShot);
     public void ApplyOverrides(AudioSource source, AudioSourceAdditionalData data, bool isOneShot = false) {
         if(Volume.HasValue) {
@@ -39,6 +43,13 @@ public class SourceOverrides : IValidatable {
                 Debuggers.AudioSourceAdditionalData?.Log($"Changed {source} (gameobject: {source.name}) volume to: {volume}");
             }
         }
+        if(Pitch.HasValue) {
+            source.pitch = Pitch.Value;
+
+            if(Debuggers.AudioSourceAdditionalData != null) {
+                Debuggers.AudioSourceAdditionalData?.Log($"Changed {source} (gameobject: {source.name}) pitch to: {source.pitch}");
+            }
+        }
     }
 
     public List<IValidatable.ValidationResult> Validate() {
@@ -48,6 +59,12 @@ public class SourceOverrides : IValidatable {
             if(!volumeRange.EvaluateRange(Volume.Value)) {
                 Volume = Math.Clamp(Volume.Value, 0.0f, 1.0f);
                 results.Add(new IValidatable.ValidationResult(IValidatable.ResultType.WARN, $"Volume parameter is outside allowed bounds: '{volumeRange}'"));
+            }
+        }
+        if(Pitch.HasValue) {
+            if(!pitchRange.EvaluateRange(Pitch.Value)) {
+                Pitch = Math.Min(0.0f, Pitch.Value);
+                results.Add(new IValidatable.ValidationResult(IValidatable.ResultType.WARN, $"Pitch parameter is outside allowed bounds: '{pitchRange}'"));
             }
         }
 
