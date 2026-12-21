@@ -6,5 +6,5 @@ namespace loaforcsSoundAPI.SoundPacks.Data.Conditions;
 /// Context interface.
 /// </summary>
 public interface IContext {
-    public AudioSource Source { get; }
+    AudioSource Source { get; }
 }

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace loaforcsSoundAPI.SoundPacks.Conditions;
 
-public abstract class AnimatorCondition<TContext> : Condition<TContext> where TContext : struct, IContext {
+public abstract class AnimatorCondition<TContext> : Condition<TContext> where TContext : IContext {
     /// <summary>
     /// Name of the <c>Animator</c> parameter to evaluate.
     /// </summary>
