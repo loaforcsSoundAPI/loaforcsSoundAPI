@@ -73,3 +73,19 @@
 
 ## 2.0.13
 - Adds native backend support for `6000.3.15f1` (PEAK) fixing [background music in ???? is not detected](https://github.com/loaforcsSoundAPI/loaforcsSoundAPI/issues/41)
+
+## 2.1.0
+Much of this update was done by pacoito
+- Added hot-reloading! Enabled in the developer config, editing a .json file causes it to reload in the background.
+- Added AudioClip sharing, to avoid performing duplicate load requests if two replacements share the same AudioClip.
+- Added UpdateEveryFrame field to SoundReplacementGroup, so individual groups can be checked every frame instead of the entire collection.
+- Added `Priority` field to SoundReplacementGroup, for prioritizing certain groups over others (e.g. giving priority to a more specific match over a broader one that uses a wildcard).
+- Added `Volume` field to SoundReplacementGroup, for overriding a replaced AudioSource's volume.
+- Added IsLocal field to CounterCondition, which isolates individual counts between each AudioSource instead of being global.
+- Added `ContentReference` to optimize specific parsed values (e.g. Enemy names)
+- Added `AnimatorCondition`, for evaluating the value of an Animator parameter of any type
+- Fixed `NotCondition` not performing validation for its set Condition.
+- Fixed `OneShot` replacements only being applied once per respective AudioSource
+- Fixed `UpdateEveryFrame` AudioSources no longer being checked every frame after being disabled, even if they're supposed to reenable at a later point
+- Fixed `UpdateEveryFrame` AudioSource clones not copying over values for curves defined in their original AudioSource
+- Made `ModInstalledCondition` constant by default
