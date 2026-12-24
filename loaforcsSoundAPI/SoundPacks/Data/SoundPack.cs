@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -12,7 +13,7 @@ using UnityEngine.Windows.Speech;
 
 namespace loaforcsSoundAPI.SoundPacks.Data;
 
-public class SoundPack : IValidatable {
+public class SoundPack : IValidatable, IDeserializationCallback, IFilePathAware {
 	// this is very icky because really this should not be referencing newtonsoft json in any way but i could not care less at the moment
 	[JsonConstructor]
 	internal SoundPack() { }
@@ -27,7 +28,7 @@ public class SoundPack : IValidatable {
 		loaforcsSoundAPI.Logger.LogDebug("handling config");
 
 		foreach(KeyValuePair<string, JObject> pair in config) {
-			string[] sectionData = pair.Key.Split(":");
+			string[] sectionData = pair.Key.Split(':');
 			string configSection = sectionData[0];
 			string configName = sectionData[1];
 			JToken defaultValue = pair.Value["default"];
@@ -46,18 +47,13 @@ public class SoundPack : IValidatable {
 		}
 	}
 
-	public SoundPack(string name, string packFolder) {
-		Name = name;
-		PackFolder = packFolder;
-	}
-
 	public string Name { get; private set; }
 	public string GUID => $"soundpack.{Name}"; // todo: probably figure out a better way to do this.
 
 	[CanBeNull]
 	public string Version { get; private set; }
 
-	public string PackFolder { get; internal set; } // has to be internal as it is set not from a json property but elsewhere, kinda icky
+	public string PackFolder { get; private set; } // has to be internal as it is set not from a json property but elsewhere, kinda icky
 
 	[field: NonSerialized]
 	public List<SoundReplacementCollection> ReplacementCollections { get; private set; } = [ ];
@@ -66,6 +62,9 @@ public class SoundPack : IValidatable {
 	readonly Dictionary<string, object> _configData = [ ];
 
 	ManualLogSource _logger;
+
+	[field: NonSerialized]
+	public ReplacementsRegistry Replacers { get; private set; }
 
 	public ManualLogSource Logger {
 		get {
@@ -100,7 +99,7 @@ public class SoundPack : IValidatable {
 		if(config == null) return results;
 
 		foreach(KeyValuePair<string, JObject> pair in config) {
-			string[] sectionData = pair.Key.Split(":");
+			string[] sectionData = pair.Key.Split(':');
 
 			if(sectionData.Length != 2) results.Add(new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"'{pair.Key}' is not a valid key for config! It must be 'section:name' with exactly one colon!"));
 
@@ -115,4 +114,11 @@ public class SoundPack : IValidatable {
 
 		return results;
 	}
+
+	public void OnDeserialized() {
+		PackFolder = Path.GetDirectoryName(FilePath);
+		Replacers = new ReplacementsRegistry(this, "replacers");
+	}
+
+	public string FilePath { get; set; }
 }

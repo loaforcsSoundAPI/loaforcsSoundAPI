@@ -10,7 +10,7 @@ namespace loaforcsSoundAPI.SoundPacks.Data.Conditions;
 /// </summary>
 /// <seealso cref="Condition{ContextType}"/>
 /// <seealso cref="IContext"/>
-public abstract class Condition : IValidatable {
+public abstract class Condition : IValidatable, IRegistrationCallback {
 	[field: NonSerialized]
 	public Conditional Parent { get; internal set; }
 
@@ -26,7 +26,16 @@ public abstract class Condition : IValidatable {
 	/// </summary>
 	public bool? Constant { get; private set; }
 
-	protected internal virtual void OnRegistered() { }
+	/// <summary>
+	/// Determines if this condition can be implied constant.
+	/// A constant condition allows sounds to skip loading, saving memory and startup time
+	/// </summary>
+	/// <returns></returns>
+	public virtual bool CanBeImpliedConstant() {
+		return false;
+	}
+
+	public virtual void OnRegistered() { }
 
 	/// <summary>
 	/// Evaluate Condition
@@ -40,118 +49,13 @@ public abstract class Condition : IValidatable {
 		return [ ];
 	}
 
-	/// <inheritdoc cref="EvaluateRangeOperator(double,string)"/>
-	protected bool EvaluateRangeOperator(int number, string condition) {
-		return EvaluateRangeOperator((double) number, condition);
-	}
-
-
-	/// <inheritdoc cref="EvaluateRangeOperator(double,string)"/>
-	protected bool EvaluateRangeOperator(float number, string condition) {
-		return EvaluateRangeOperator((double) number, condition);
-	}
-
-	/// <summary>
-	/// Evaluates a range operator.
-	/// </summary>
-	/// <param name="value">The current value</param>
-	/// <param name="condition">The range of values to check.</param>
-	/// <returns></returns>
-	protected bool EvaluateRangeOperator(double value, string condition) {
-		// Splitting the condition string by ".."
-		string[] parts = condition.Split("..");
-
-		if(parts.Length == 1) {
-			// Case when there's only one number in the condition
-			double target;
-			if(double.TryParse(parts[0], out target)) {
-				return value == target;
-			} else {
-				// Invalid input
-				return false;
-			}
-		}
-
-		if(parts.Length == 2) {
-			// Case when there's a range specified
-			double lowerBound, upperBound;
-
-			if(parts[0] == "") {
-				lowerBound = double.MinValue;
-			} else {
-				if(!double.TryParse(parts[0], out lowerBound)) {
-					// Invalid input
-					return false;
-				}
-			}
-
-			if(parts[1] == "") {
-				upperBound = double.MaxValue;
-			} else {
-				if(!double.TryParse(parts[1], out upperBound)) {
-					// Invalid input
-					return false;
-				}
-			}
-
-			return value >= lowerBound && value <= upperBound;
-		}
-
-		return false;
-	}
-
-	protected bool ValidateRangeOperator(string condition, out IValidatable.ValidationResult result) {
-		result = null;
-		if(string.IsNullOrEmpty(condition)) {
-			result = new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"Range operator can not be missing or empty!");
-			return false;
-		}
-
-		string[] parts = condition.Split("..");
-
-
-		switch(parts.Length) {
-			case 1:
-				// Case when there's only one number in the condition
-				double target;
-				if(!double.TryParse(parts[0], out target)) {
-					result = new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"Failed to parse: '{parts[0]}' as a number!");
-				}
-
-				break;
-			case 2:
-				// Case when there's a range specified
-				double lowerBound, upperBound;
-
-				if(parts[0] == "") {
-					lowerBound = double.MinValue;
-				} else {
-					if(!double.TryParse(parts[0], out lowerBound)) {
-						// Invalid input
-						result = new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"Failed to parse: '{parts[0]}' as a number!");
-					}
-				}
-
-				if(parts[1] == "") {
-					upperBound = double.MaxValue;
-				} else {
-					if(!double.TryParse(parts[1], out upperBound)) {
-						// Invalid input
-						result = new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"Failed to parse: '{parts[1]}' as a number!");
-					}
-				}
-
-				break;
-			case > 2:
-				result = new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"Range operator: '{condition}' uses .. more than once!");
-				break;
-		}
-
-		return result == null;
-	}
-
 	protected static void LogDebug(string name, object message) {
 		Debuggers.ConditionsInfo?.Log($"({name}) {message}");
+	}
+
+	public static bool ShouldBeMadeConstant(Condition condition) {
+		if(condition.Constant == true) return true;
+		return condition.CanBeImpliedConstant() && PackLoadingConfig.SkipUnusedSounds;
 	}
 }
 
@@ -211,14 +115,14 @@ public abstract class Condition<TContext> : Condition where TContext : IContext 
 	/// </summary>
 	/// <param name="context">At least the correct context type, but could be any inherited class</param>
 	/// <returns>If condition succeeds</returns>
-	protected abstract bool EvaluateWithContext(TContext context);
+	public abstract bool EvaluateWithContext(TContext context);
 
 	/// <summary>
 	/// Context type did not match
 	/// </summary>
 	/// <param name="context">Unknown context type</param>
 	/// <returns>If condition succeeds</returns>
-	protected virtual bool EvaluateFallback(IContext context) {
+	public virtual bool EvaluateFallback(IContext context) {
 		return false;
 	}
 }

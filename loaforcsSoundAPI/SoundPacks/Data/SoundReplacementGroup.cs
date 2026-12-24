@@ -2,12 +2,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using loaforcsSoundAPI.Core.Data;
+using loaforcsSoundAPI.SoundPacks.AudioClipLoading;
 using loaforcsSoundAPI.SoundPacks.Data.Conditions;
 using Newtonsoft.Json;
+using Object = UnityEngine.Object;
 
 namespace loaforcsSoundAPI.SoundPacks.Data;
 
-public class SoundReplacementGroup : Conditional {
+public class SoundReplacementGroup : Conditional, IValidatable {
 	[JsonConstructor]
 	internal SoundReplacementGroup() { }
 
@@ -28,21 +30,64 @@ public class SoundReplacementGroup : Conditional {
 
 	[field: NonSerialized]
 	public SoundReplacementCollection Parent { get; internal set; }
+	public int Priority { get; private set; }
 
-	public List<string> Matches { get; private set; }
-	public List<SoundInstance> Sounds { get; private set; } = [ ];
+	public List<string> Matches { get; private set; } = [];
+	public List<SoundInstance> Sounds { get; private set; } = [];
 
+	public bool UpdateEveryFrame { get; internal set; }
+	public SourceOverrides Overrides { get; private set; }
+
+	public override void OnRegistered() {
+		base.OnRegistered();
+		foreach(SoundInstance sound in Sounds) {
+			sound.OnRegistered();
+		}
+
+		// Imply "*:object:clip" from "object:clip"
+		List<string> corrected = Matches.Select(match => match.Split(':').Length == 2 ? $"*:{match}" : match).ToList();
+
+		Matches.Clear();
+		Matches.AddRange(corrected);
+	}
+
+	internal void QueueSounds(IAudioClipLoader audioClipLoader, SoundPackLoadPipeline.SkippedResults results = null) {
+		foreach(SoundInstance sound in Sounds) {
+			if(sound.ShouldSkip()) {
+				if(results != null) results.Sounds++;
+				continue;
+			}
+
+			audioClipLoader.Queue(sound);
+		}
+	}
+
+	internal void DestroySounds() {
+		foreach(SoundInstance sound in Sounds) {
+			if(sound.Clip) Object.Destroy(sound.Clip);
+		}
+	}
 
 	public override List<IValidatable.ValidationResult> Validate() {
 		List<IValidatable.ValidationResult> results = base.Validate();
 
-		foreach(string match in Matches) {
+		foreach(string match in Matches.ToList()) {
 			if(string.IsNullOrEmpty(match)) {
 				results.Add(new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, "Match string can not be empty!"));
 				continue;
 			}
 
-			string[] processed = match.Split(":");
+			if(match.StartsWith('#')) {
+				Matches.Remove(match);
+
+				if(SoundPackLoadPipeline.mappings.TryGetValue(match[1..], out List<string> mappedStrings)) {
+					Matches.AddRange(mappedStrings);
+				} else {
+					results.Add(new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"Mapping: '{match}' has not been found. If it's part of a soft dependency, make sure to use a 'mod_installed' condition with 'constant' enabled."));
+				}
+			}
+
+			string[] processed = match.Split(':');
 
 			if(processed.Length == 1) {
 				// could maybe swap to a warning? but like it won't work at all with only one part to the match string so i think it should be a fail.
@@ -54,6 +99,16 @@ public class SoundReplacementGroup : Conditional {
 			}
 		}
 
+		foreach(SoundInstance sound in Sounds) {
+			sound.Parent = this; // !!! - Setting data while doing validation. If this ever breaks it's here!
+			results.AddRange(sound.Validate());
+		}
+
+		if(Overrides != null) {
+			Overrides.Parent = this; // !!! - And here!
+			results.AddRange(Overrides.Validate());
+		}
+
 		return results;
 	}
 
@@ -63,5 +118,11 @@ public class SoundReplacementGroup : Conditional {
 			if(Parent.Pack != null) throw new InvalidOperationException("Pack has already been set.");
 			Parent.Pack = value;
 		}
+	}
+
+	public override string ToString() {
+		string matches = string.Join(", ", Matches);
+		string sounds = string.Join(", ", Sounds);
+		return $"Parent: {Parent}\nMatches: {matches}\nSounds: {sounds}";
 	}
 }

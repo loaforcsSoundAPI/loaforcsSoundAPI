@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using loaforcsSoundAPI.Core.Data;
 using loaforcsSoundAPI.SoundPacks.Data.Conditions;
 
@@ -9,11 +10,20 @@ public abstract class LogicGateCondition : Condition {
 
 	protected abstract string ValidateWarnMessage { get; }
 
-	protected internal override void OnRegistered() {
-		foreach(Condition condition in Conditions) {
+	public override void OnRegistered() {
+		for(int i = 0; i < Conditions.Length; i++) {
+			Condition condition = Conditions[i];
 			condition.Parent = Parent;
 			condition.OnRegistered();
+			if(ShouldBeMadeConstant(condition)) {
+				Conditions[i] = condition.Evaluate(DefaultConditionContext.DEFAULT) ? ConstantCondition.TRUE : ConstantCondition.FALSE;
+			}
 		}
+	}
+
+	/// <inheritdoc/>
+	public override bool CanBeImpliedConstant() {
+		return Conditions.All(ShouldBeMadeConstant);
 	}
 
 	public override List<IValidatable.ValidationResult> Validate() {
@@ -23,7 +33,12 @@ public abstract class LogicGateCondition : Condition {
 			];
 		}
 
-		return [ ];
+		List<IValidatable.ValidationResult> results = [ ];
+		foreach(Condition condition in Conditions) {
+			results.AddRange(condition.Validate());
+		}
+
+		return results;
 	}
 
 	protected static bool And(Condition[] conditions, IContext context) {
