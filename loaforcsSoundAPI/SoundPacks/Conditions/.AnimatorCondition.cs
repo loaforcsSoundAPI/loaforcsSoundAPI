@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using JetBrains.Annotations;
 using loaforcsSoundAPI.Core.Data;
 using loaforcsSoundAPI.SoundPacks.Data;
 using loaforcsSoundAPI.SoundPacks.Data.Conditions;
@@ -27,16 +28,16 @@ public abstract class AnimatorCondition<TContext> : Condition<TContext> where TC
     /// <summary>
     /// Floating value range operator, used if parameter type is <c>AnimatorParamType.Float</c>.
     /// </summary>
-    public RangeOperator<float> FloatRange { get => _floatRange; }
-    [NonSerialized] RangeOperator<float> _floatRange;
+    [field: NonSerialized]
+    public RangeOperator<float> FloatRange { get; private set; }
+    static readonly RangeOperator<float> _floatRange = new(float.NegativeInfinity, float.PositiveInfinity);
 
     /// <summary>
     /// Integer value range operator, used if parameter type is <c>AnimatorParamType.Integer</c>.
     /// </summary>
-    public RangeOperator<int> IntRange { get => _intRange; }
-    [NonSerialized] RangeOperator<int> _intRange;
-
-    protected abstract string ValidateWarnMessage { get; }
+    [field: NonSerialized]
+    public RangeOperator<int> IntRange { get; private set; }
+    static readonly RangeOperator<int> _intRange = new(int.MinValue, int.MaxValue);
 
     /// <inheritdoc/>
     public override bool Evaluate(IContext context) {
@@ -69,30 +70,39 @@ public abstract class AnimatorCondition<TContext> : Condition<TContext> where TC
 
     /// <inheritdoc/>
     public override List<IValidatable.ValidationResult> Validate() {
-        List<IValidatable.ValidationResult> results = [
-            new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, ValidateWarnMessage)
-        ];
+        List<IValidatable.ValidationResult> results = base.Validate();
+
+        if(string.IsNullOrEmpty(Value)) {
+            results.Add(
+                new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"Value field for one '{GetType()}' in SoundPack '{Pack.Name}' is empty or missing!")
+            );
+        }
 
         switch(ParameterType) {
             case AnimatorParamType.Bool or AnimatorParamType.Trigger:
-                if(!bool.TryParse(Value, out _value)) return results;
+                if(!bool.TryParse(Value, out _value)) {
+                    results.Add(
+                        new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"Value field '{Value}' for one '{GetType()}' in SoundPack '{Pack.Name}' failed to parse as a boolean!")
+                    );
+                }
                 break;
             case AnimatorParamType.Float:
-                _floatRange = new RangeOperator<float>(Value, new(float.NegativeInfinity, float.PositiveInfinity));
-                results = FloatRange.Validate();
-                if(results.Count > 1) return results;
+                FloatRange = new RangeOperator<float>(Value, bounds: _floatRange);
+                results.AddRange(FloatRange.Validate());
                 break;
             case AnimatorParamType.Integer:
-                _intRange = new RangeOperator<int>(Value, new(int.MinValue, int.MaxValue));
-                results = IntRange.Validate();
-                if(results.Count > 1) return results;
+                IntRange = new RangeOperator<int>(Value, bounds: _intRange);
+                results.AddRange(IntRange.Validate());
                 break;
             case AnimatorParamType.None:
             default:
+                results.Add(
+                    new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"ParameterType field for one '{GetType()}' in SoundPack '{Pack.Name}' is empty or missing!")
+                );
                 break;
         }
 
-        return base.Validate();
+        return results;
     }
 
     /// <summary>
