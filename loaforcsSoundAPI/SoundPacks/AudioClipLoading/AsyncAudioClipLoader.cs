@@ -1,23 +1,16 @@
-﻿using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Diagnostics;
+﻿using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
-using loaforcsSoundAPI.Core;
-using loaforcsSoundAPI.Core.Util.Extensions;
 using loaforcsSoundAPI.SoundPacks.Data;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace loaforcsSoundAPI.SoundPacks.AudioClipLoading;
 
-class AsyncAudioClipLoader : IAudioClipLoader {
-	List<LoadSoundOperation> _webRequestOperations = [ ];
+class AsyncAudioClipLoader : SharedAudioClipLoader {
+	readonly List<LoadSoundOperation> _webRequestOperations = [];
 
-	public void Queue(SoundInstance sound) {
+	public override void QueueUnique(SoundInstance sound) {
 		_webRequestOperations.Add(StartWebRequestOperation(sound));
 	}
 

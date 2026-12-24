@@ -28,7 +28,7 @@ public class SoundPack : IValidatable, IDeserializationCallback, IFilePathAware 
 		loaforcsSoundAPI.Logger.LogDebug("handling config");
 
 		foreach(KeyValuePair<string, JObject> pair in config) {
-			string[] sectionData = pair.Key.Split(":");
+			string[] sectionData = pair.Key.Split(':');
 			string configSection = sectionData[0];
 			string configName = sectionData[1];
 			JToken defaultValue = pair.Value["default"];
@@ -64,7 +64,7 @@ public class SoundPack : IValidatable, IDeserializationCallback, IFilePathAware 
 	ManualLogSource _logger;
 
 	[field: NonSerialized]
-	public Registry<SoundReplacementCollection> Replacers { get; private set; }
+	public ReplacementsRegistry Replacers { get; private set; }
 
 	public ManualLogSource Logger {
 		get {
@@ -99,7 +99,7 @@ public class SoundPack : IValidatable, IDeserializationCallback, IFilePathAware 
 		if(config == null) return results;
 
 		foreach(KeyValuePair<string, JObject> pair in config) {
-			string[] sectionData = pair.Key.Split(":");
+			string[] sectionData = pair.Key.Split(':');
 
 			if(sectionData.Length != 2) results.Add(new IValidatable.ValidationResult(IValidatable.ResultType.FAIL, $"'{pair.Key}' is not a valid key for config! It must be 'section:name' with exactly one colon!"));
 

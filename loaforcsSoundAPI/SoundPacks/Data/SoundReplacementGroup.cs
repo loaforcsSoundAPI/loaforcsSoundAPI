@@ -30,9 +30,13 @@ public class SoundReplacementGroup : Conditional, IValidatable {
 
 	[field: NonSerialized]
 	public SoundReplacementCollection Parent { get; internal set; }
+	public int Priority { get; private set; }
 
-	public List<string> Matches { get; private set; }
-	public List<SoundInstance> Sounds { get; private set; } = [ ];
+	public List<string> Matches { get; private set; } = [];
+	public List<SoundInstance> Sounds { get; private set; } = [];
+
+	public bool UpdateEveryFrame { get; internal set; }
+	public SourceOverrides Overrides { get; private set; }
 
 	public override void OnRegistered() {
 		base.OnRegistered();
@@ -41,7 +45,7 @@ public class SoundReplacementGroup : Conditional, IValidatable {
 		}
 
 		// Imply "*:object:clip" from "object:clip"
-		List<string> corrected = Matches.Select(match => match.Split(":").Length == 2 ? $"*:{match}" : match).ToList();
+		List<string> corrected = Matches.Select(match => match.Split(':').Length == 2 ? $"*:{match}" : match).ToList();
 
 		Matches.Clear();
 		Matches.AddRange(corrected);
@@ -73,7 +77,7 @@ public class SoundReplacementGroup : Conditional, IValidatable {
 				continue;
 			}
 
-			if(match.StartsWith("#")) {
+			if(match.StartsWith('#')) {
 				Matches.Remove(match);
 
 				if(SoundPackLoadPipeline.mappings.TryGetValue(match[1..], out List<string> mappedStrings)) {
@@ -83,7 +87,7 @@ public class SoundReplacementGroup : Conditional, IValidatable {
 				}
 			}
 
-			string[] processed = match.Split(":");
+			string[] processed = match.Split(':');
 
 			if(processed.Length == 1) {
 				// could maybe swap to a warning? but like it won't work at all with only one part to the match string so i think it should be a fail.
@@ -100,6 +104,11 @@ public class SoundReplacementGroup : Conditional, IValidatable {
 			results.AddRange(sound.Validate());
 		}
 
+		if(Overrides != null) {
+			Overrides.Parent = this; // !!! - And here!
+			results.AddRange(Overrides.Validate());
+		}
+
 		return results;
 	}
 
@@ -109,5 +118,11 @@ public class SoundReplacementGroup : Conditional, IValidatable {
 			if(Parent.Pack != null) throw new InvalidOperationException("Pack has already been set.");
 			Parent.Pack = value;
 		}
+	}
+
+	public override string ToString() {
+		string matches = string.Join(", ", Matches);
+		string sounds = string.Join(", ", Sounds);
+		return $"Parent: {Parent}\nMatches: {matches}\nSounds: {sounds}";
 	}
 }

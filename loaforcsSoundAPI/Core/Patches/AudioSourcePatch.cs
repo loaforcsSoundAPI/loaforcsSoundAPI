@@ -1,9 +1,7 @@
-﻿using System;
-using HarmonyLib;
+﻿using HarmonyLib;
 using loaforcsSoundAPI.Core.Util.Extensions;
 using loaforcsSoundAPI.SoundPacks;
 using UnityEngine;
-using UnityEngine.Experimental.Audio;
 
 namespace loaforcsSoundAPI.Core.Patches;
 
@@ -13,25 +11,28 @@ static class AudioSourcePatch {
 
 	// todo: this should maybe be supported in NativeBackend?
 	[HarmonyPrefix]
-	[HarmonyPatch(nameof(AudioSource.PlayOneShot), [ typeof(AudioClip), typeof(float) ])]
-	static bool PlayOneShot(AudioSource __instance, ref AudioClip clip) {
+	[HarmonyPatch(nameof(AudioSource.PlayOneShot), [typeof(AudioClip), typeof(float)])]
+	static bool PlayOneShot(AudioSource __instance, ref AudioClip clip, float volumeScale) {
 		if(!clip) {
 			return true; // returning true here gives the default unity warning
 		}
 
-		AudioSourcePlayEvent @event = new AudioSourcePlayEvent(__instance, clip, true);
+		AudioSourcePlayEvent @event = new AudioSourcePlayEvent(__instance, clip, isOneShot: true);
 
 		if(SoundReplacementHandler.TryReplaceAudio(in @event, out ReplacementResult? result)) {
 			if(result.Value.IsUpdateEveryFrame) {
 				if(PatchConfig.UEFOneShotWorkaround) {
 					GameObject cloneTarget = new GameObject($"UEFOneShotFix - {clip.name}");
 					cloneTarget.transform.SetParent(__instance.transform, false);
-					AudioSource clone = SoundAPI.CopyAudioSource(__instance, cloneTarget, AudioSourceCopyFlags.DontCopyPlayOnAwake);
+					AudioSource clone = SoundAPI.CopyAudioSource(__instance, cloneTarget, AudioSourceCopyFlags.DontCopyPlayOnAwake | AudioSourceCopyFlags.DontCopySpatialize | AudioSourceCopyFlags.DontCopyLoop);
 					AudioSourceAdditionalData data = AudioSourceAdditionalData.GetOrCreate(clone);
+					SoundAPIAudioManager.liveAudioSourceData.Add(data); // Set UEF OneShot as a live AudioSource, for proper cleanup after it gets destroyed.
 					clone.clip = result.Value.ReplacedClip;
+					clone.volume *= volumeScale;
+					data.VolumeScale = volumeScale;
 					data.ReplacedWith = result.Value.ReplacedWith; // setting replaced with here is important, see SoundReplacementHandler.ShouldBeReplaced (would have to handle DisableReplacing manually instead)
-					@event.Data.ReplacedWith = null; // undo SoundReplacementHandler.TryReplaceAudio setting this, this is icky
-					clone.PlayThenDestroy();
+					data.ReplacedWith.Overrides?.ApplyOverrides(in @event);
+					clone.PlayThenDestroy(); // TODO: Object pooling instead of destroying.
 
 					return false;
 				}
@@ -40,6 +41,7 @@ static class AudioSourcePatch {
 			}
 
 			clip = result.Value.ReplacedClip;
+			result.Value.ReplacedWith.Overrides?.ApplyOverrides(in @event);
 		}
 
 		return true;
@@ -49,7 +51,7 @@ static class AudioSourcePatch {
 	[HarmonyPriority(Priority.Last)]
 	[HarmonyPrefix]
 	static void UpdateOriginalClip(AudioSource __instance, AudioClip value, bool __runOriginal) {
-		if(!__runOriginal) {
+		if(!__runOriginal || bypassSpoofing) {
 			return;
 		}
 
@@ -88,6 +90,6 @@ static class AudioSourcePatch {
 
 		AudioSourceAdditionalData data = AudioSourceAdditionalData.GetOrCreate(__instance);
 		__result = data.OriginalClip;
-		Debuggers.AudioClipSpoofing?.Log($"({__instance.gameObject.name}) spoofing result to {data.OriginalClip}");
+		Debuggers.AudioClipSpoofing?.Log($"({__instance.gameObject.name}) spoofing result to {((data.OriginalClip != null) ? data.OriginalClip.name : "null")}");
 	}
 }
