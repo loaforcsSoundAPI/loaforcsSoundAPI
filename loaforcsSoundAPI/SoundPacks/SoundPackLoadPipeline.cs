@@ -63,7 +63,8 @@ static class SoundPackLoadPipeline {
 		timer.Restart();
 
 		SkippedResults skippedStats = new SkippedResults();
-		MultithreadedAudioClipLoader audioClipLoader = new MultithreadedAudioClipLoader();
+		MultithreadedAudioClipLoader innerLoader = new MultithreadedAudioClipLoader();
+		SharedAudioClipLoader audioClipLoader = new SharedAudioClipLoader(innerLoader);
 
 		// Step 3: Load registries data and begin loading audio
 		foreach(SoundPack pack in packs) {
@@ -96,7 +97,7 @@ static class SoundPackLoadPipeline {
 
 		#region boring other stuff
 
-		int amountOfOperations = audioClipLoader.Count;
+		int amountOfOperations = innerLoader.Count;
 		loaforcsSoundAPI.Logger.LogInfo($"(Step 3) Skipped {skippedStats.Collections} collection(s), {skippedStats.Groups} replacement(s), {skippedStats.Sounds} sound(s)");
 		loaforcsSoundAPI.Logger.LogInfo($"(Step 3) Loading sound replacement collections took {timer.ElapsedMilliseconds}ms");
 		if(SoundReportHandler.CurrentReport != null) SoundReportHandler.CurrentReport.AudioClipsLoaded = amountOfOperations;
@@ -113,7 +114,7 @@ static class SoundPackLoadPipeline {
 
 		// Step 5 & 6 are contained within here,
 		// it would probably be nice to actually have a better way to order steps instead of hardcoding it in the log messages
-		audioClipLoader.LoadAllBlocking();
+		innerLoader.LoadAllBlocking();
 
 		// Step 7: Restore shared clips.
 		audioClipLoader.RestoreAllSounds();

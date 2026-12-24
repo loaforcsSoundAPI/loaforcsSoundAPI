@@ -7,10 +7,10 @@ using UnityEngine.Networking;
 
 namespace loaforcsSoundAPI.SoundPacks.AudioClipLoading;
 
-class AsyncAudioClipLoader : SharedAudioClipLoader {
+class AsyncAudioClipLoader : IAudioClipLoader {
 	readonly List<LoadSoundOperation> _webRequestOperations = [];
 
-	public override void QueueUnique(SoundInstance sound) {
+	public void Queue(SoundInstance sound) {
 		_webRequestOperations.Add(StartWebRequestOperation(sound));
 	}
 

@@ -3,7 +3,7 @@ using loaforcsSoundAPI.SoundPacks.Data;
 
 namespace loaforcsSoundAPI.SoundPacks.AudioClipLoading;
 
-abstract class SharedAudioClipLoader : IAudioClipLoader {
+class SharedAudioClipLoader(IAudioClipLoader _loader) : IAudioClipLoader {
     readonly Dictionary<string, SoundInstance> _uniqueSounds = []; // Sound replacements with unique audio clips.
     readonly HashSet<SoundInstance> _sharedSounds = []; // Sound replacements with already-loaded (duplicate) audio clips.
 
@@ -12,15 +12,13 @@ abstract class SharedAudioClipLoader : IAudioClipLoader {
     public int RestoredCount => totalRestored;
     int totalRestored;
 
-    public virtual void Queue(SoundInstance sound) {
+    public void Queue(SoundInstance sound) {
         if(!_uniqueSounds.TryAdd(sound.FullPath, sound)) {
             _sharedSounds.Add(sound);
             return;
         }
-        QueueUnique(sound);
+        _loader.Queue(sound);
     }
-
-    public abstract void QueueUnique(SoundInstance uniqueSound);
 
     public virtual void RestoreAllSounds() {
         foreach(SoundInstance soundReplacement in _sharedSounds) {
