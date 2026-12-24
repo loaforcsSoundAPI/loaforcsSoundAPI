@@ -6,6 +6,8 @@ using Newtonsoft.Json;
 namespace loaforcsSoundAPI.SoundPacks.Data;
 
 public abstract class RangeOperator(RangeOperator bounds = null) : IValidatable {
+    public RangeOperator Bounds => bounds;
+
     public abstract int Uses { get; internal set; }
 
     /// <inheritdoc/>
